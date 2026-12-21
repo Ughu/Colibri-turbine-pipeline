@@ -2,7 +2,7 @@
 name = "turbine-pipeline"
 version = "0.1.0"
 description = "Daily cleaning, summary statistics and anomaly detection for wind turbine readings."
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.14"
 dependencies = [
     "pandas>=2.0",
     "numpy>=1.24",
@@ -11,6 +11,12 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "ruff>=0.5"]
+spark = ["pyspark>=3.5", "pyarrow>=11"]
+
+[project.scripts]
+turbine-pipeline = "turbine_pipeline.__main__:main"
+run-spark-pipeline = "turbine_pipeline.databricks_job:main"
+load-sample-data = "turbine_pipeline.databricks_job:load_sample_data"
 
 [build-system]
 requires = ["setuptools>=61"]

@@ -1,0 +1,31 @@
+# Databricks Asset Bundle for the wind turbine pipeline.
+# Deploy with `databricks bundle deploy`, run with `databricks bundle run turbine_pipeline`.
+# The workspace comes from your Databricks CLI login (DATABRICKS_HOST or a profile).
+bundle:
+  name: turbine_pipeline
+  # Deploy through the Databricks API directly; Terraform is not needed.
+  engine: direct
+
+include:
+  - resources/*.yml
+
+artifacts:
+  turbine_pipeline_wheel:
+    type: whl
+    build: uv build --wheel
+    path: .
+
+variables:
+  catalog:
+    description: Catalog for the pipeline's schema. Every Free Edition workspace has `workspace`.
+    default: workspace
+  schema:
+    description: Schema for the raw-files Volume and the result tables.
+    default: turbine_pipeline
+
+targets:
+  dev:
+    # Development mode prefixes the schema and job names with your user name, so
+    # several people can deploy to one workspace without clashing.
+    mode: development
+    default: true

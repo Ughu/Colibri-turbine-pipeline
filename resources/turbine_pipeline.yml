@@ -1,0 +1,60 @@
+resources:
+  schemas:
+    turbine:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: Raw turbine files and pipeline results.
+
+  volumes:
+    raw_files:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.turbine.name}
+      name: raw_files
+      comment: Landing folder for the appended data_group_*.csv files.
+
+  jobs:
+    turbine_pipeline:
+      name: turbine_pipeline
+
+      parameters:
+        # Defaults cover the sample month. A daily schedule would pass yesterday's date.
+        - name: start_date
+          default: "2022-03-01"
+        - name: end_date
+          default: "2022-03-31"
+
+      tasks:
+        - task_key: load_sample_data
+          environment_key: default
+          python_wheel_task:
+            package_name: turbine_pipeline
+            entry_point: load-sample-data
+            parameters:
+              - --sample-dir
+              - ${workspace.file_path}/data
+              - --volume-dir
+              - /Volumes/${var.catalog}/${resources.schemas.turbine.name}/${resources.volumes.raw_files.name}
+
+        - task_key: run_pipeline
+          depends_on:
+            - task_key: load_sample_data
+          environment_key: default
+          python_wheel_task:
+            package_name: turbine_pipeline
+            entry_point: run-spark-pipeline
+            parameters:
+              - --source
+              - /Volumes/${var.catalog}/${resources.schemas.turbine.name}/${resources.volumes.raw_files.name}/data_group_*.csv
+              - --schema
+              - ${var.catalog}.${resources.schemas.turbine.name}
+              - --start
+              - "{{job.parameters.start_date}}"
+              - --end
+              - "{{job.parameters.end_date}}"
+
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"
+            dependencies:
+              - ../dist/*.whl

@@ -4,6 +4,9 @@ A daily batch pipeline that reads the raw turbine CSVs, cleans them, calculates 
 statistics per turbine, flags turbines that deviate from the fleet, and stores the
 results in DuckDB.
 
+The same pipeline also runs on Databricks as an Asset Bundle, with results in Delta
+tables. See [Running on Databricks](#running-on-databricks).
+
 ## Running it
 
 Requires Python 3.10+.
@@ -21,6 +24,10 @@ python -m turbine_pipeline --start 2022-03-01 --end 2022-03-31
 # Tests
 pytest
 ```
+
+The Spark tests in `tests/test_databricks_job.py` are skipped unless PySpark is installed
+(`pip install -e ".[dev,spark]"`, needs Java 17+). They check that the Spark version gives
+exactly the same results as the pandas version.
 
 Results are written to `turbines.duckdb` (change it with `--database`; the CSV folder
 with `--data-dir`). To look at them:
@@ -46,6 +53,7 @@ data_group_*.csv ──► ingest ──► clean ──► summarise ──► 
 | `anomalies.py` | Flags turbines whose daily average is more than 2 standard deviations from the fleet average. |
 | `storage.py` | Replaces the day's rows in all three tables in one transaction. |
 | `pipeline.py` | Runs the steps for a day or a range of days. |
+| `databricks_job.py` | The Spark version for Databricks: reuses `clean_turbine_window`, writes Delta tables. |
 | `config.py` | Every threshold in one place. |
 
 Each step is a function that takes a DataFrame and returns a DataFrame. None of them
@@ -107,15 +115,57 @@ day, when every turbine produces less, is therefore not an anomaly.
   in twenty by chance: 17 turbine-days in the sample month. On real data, raising the
   threshold or requiring the deviation to persist across several days would reduce that.
 
+## Running on Databricks
+
+The repository is also a Databricks Asset Bundle (`databricks.yml` and `resources/`). It
+was tested on a Databricks Free Edition workspace with serverless compute.
+
+It deploys:
+
+- **A schema** `turbine_pipeline` in the `workspace` catalog, which every Free Edition
+  workspace has. Development mode prefixes it with your user name, for example
+  `dev_<user>_turbine_pipeline`.
+- **A Volume** `raw_files` in that schema, which is the landing folder for the CSVs.
+- **A job** `turbine_pipeline` with two serverless tasks:
+  1. `load_sample_data` copies the sample CSVs into the Volume. Files already there are
+     left unchanged.
+  2. `run_pipeline` cleans, summarises and detects anomalies for the date range given by
+     the job parameters `start_date` and `end_date` (default: the sample month). It writes
+     the Delta tables `cleaned_readings`, `power_summary` and `power_anomalies`.
+
+Requirements: a recent [Databricks CLI](https://docs.databricks.com/dev-tools/cli/install.html)
+(tested with v0.299) and [uv](https://docs.astral.sh/uv/) to build the wheel.
+
+```bash
+databricks auth login --host https://<your-workspace>.cloud.databricks.com
+databricks bundle deploy
+databricks bundle run turbine_pipeline
+
+# Re-process one day; its rows are replaced, never duplicated
+databricks bundle run turbine_pipeline --params start_date=2022-03-10,end_date=2022-03-10
+```
+
+How it maps to the local version:
+
+| Step | Local | Databricks |
+|---|---|---|
+| Ingest | DuckDB reads one day from the CSVs | Spark reads the date range from the Volume, using `try_cast` |
+| Clean | `clean_turbine_window` per turbine | The same function, once per turbine and day, with `groupBy(...).applyInPandas` |
+| Summary and anomalies | pandas | Spark `groupBy` and a window over each day |
+| Store | DuckDB, delete and insert in one transaction | Delta `replaceWhere` overwrite of the date range |
+
+Each step writes its Delta table and the next step reads that table back, because
+serverless compute doesn't support `cache()`. On the sample month, the Delta tables match
+the local DuckDB results row for row.
+
 ## Scaling up
 
-The current version runs on one machine and is built so it can move to Spark with few changes:
-
-- **Already in place**: DuckDB reads the CSVs in parallel and only loads the day being
-  processed, so memory depends on one day of data, not on the size of the full history.
-  Storage writes are idempotent.
-- **On Databricks**: ingestion becomes Auto Loader into a bronze Delta table. Cleaning runs
-  `clean_turbine_window` unchanged, per turbine, with
-  `df.groupBy("turbine_id").applyInPandas(...)`. Summary and anomaly steps become
-  `groupBy`/window aggregations. The delete-and-insert write becomes a Delta `MERGE`, and
-  the CLI becomes a scheduled Databricks Workflow.
+- **Locally**: DuckDB reads the CSVs in parallel and only loads the day being processed,
+  so memory depends on one day of data, not on the size of the full history.
+- **On Databricks**: the work is spread across turbine-days, so adding turbines or
+  backfilling months adds parallel work rather than memory pressure on one machine.
+- **Next steps for production**: run the job on a daily schedule with yesterday's date.
+  Auto Loader is not a drop-in fit here: it picks up new files, but these CSVs are
+  appended in place, so the batch read of a date range stays the simpler and correct
+  choice. If the source could write one file per day instead, Auto Loader into a bronze
+  table would be the next step.
