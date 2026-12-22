@@ -59,6 +59,13 @@ Expect to find after a run:
 
 These match the local version's results.
 
+## Assumptions
+
+The pipeline reuses the local version's cleaning function, so it makes the same
+assumptions. See [Assumptions](../README.md#assumptions) in the root README.
+One difference: the materialized views recompute everything on each refresh, so there's
+no need to re-run a single day, and the tables never contain duplicates.
+
 ## Limitations and next steps
 
 - Materialized views recompute everything on each refresh. At a larger scale I'd go for
