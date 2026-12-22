@@ -1,0 +1,7 @@
+resources:
+  volumes:
+    raw_data:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.turbine.name}
+      name: raw_data
+      comment: Landing folder for the appended data_group_*.csv files.

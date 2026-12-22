@@ -11,12 +11,9 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "ruff>=0.5"]
-spark = ["pyspark>=3.5", "pyarrow>=11"]
 
 [project.scripts]
 turbine-pipeline = "turbine_pipeline.__main__:main"
-run-spark-pipeline = "turbine_pipeline.databricks_job:main"
-load-sample-data = "turbine_pipeline.databricks_job:load_sample_data"
 
 [build-system]
 requires = ["setuptools>=61"]
@@ -31,6 +28,7 @@ pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 100
+builtins = ["spark"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]

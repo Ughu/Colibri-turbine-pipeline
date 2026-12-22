@@ -1,0 +1,31 @@
+resources:
+  jobs:
+    turbine_sdp_job:
+      name: turbine_sdp_job
+
+      trigger:
+        periodic:
+          interval: 1
+          unit: DAYS
+
+      tasks:
+        - task_key: load_sample_data
+          environment_key: default
+          spark_python_task:
+            python_file: ../sdp-turbine-pipeline/src/jobs/load_sample_data.py
+            parameters:
+              - --sample-dir
+              - ${workspace.file_path}/data
+              - --volume-dir
+              - /Volumes/${var.catalog}/${resources.schemas.turbine.name}/${resources.volumes.raw_data.name}
+        
+        - task_key: refresh_pipeline
+          depends_on:
+            - task_key: load_sample_data
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.turbine_sdp.id}
+      
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "4"

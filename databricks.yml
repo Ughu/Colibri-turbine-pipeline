@@ -9,19 +9,13 @@ bundle:
 include:
   - resources/*.yml
 
-artifacts:
-  turbine_pipeline_wheel:
-    type: whl
-    build: uv build --wheel
-    path: .
-
 variables:
   catalog:
     description: Catalog for the pipeline's schema. Every Free Edition workspace has `workspace`.
     default: workspace
   schema:
-    description: Schema for the raw-files Volume and the result tables.
-    default: turbine_pipeline
+    description: Schema for the raw-files Volume and the pipeline's table.
+    default: turbine_sdp
 
 targets:
   dev:

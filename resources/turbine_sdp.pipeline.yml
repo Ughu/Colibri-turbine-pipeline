@@ -1,0 +1,17 @@
+resources:
+  pipelines:
+    turbine_sdp:
+      name: turbine_sdp
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.turbine.name}
+      serverless: true
+      root_path: ../sdp-turbine-pipeline/src
+      libraries:
+        - glob:
+            include: ../sdp-turbine-pipeline/src/transformations/**
+      configuration:
+        raw_path:
+          /Volumes/${var.catalog}/${resources.schemas.turbine.name}/${resources.volumes.raw_data.name}
+      environment:
+        dependencies:
+          - --editable ${workspace.file_path}

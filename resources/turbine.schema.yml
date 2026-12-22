@@ -1,0 +1,6 @@
+resources:
+  schemas:
+    turbine:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: Raw turbine files and the declarative pipeline's tables.
