@@ -9,7 +9,10 @@ THRESHOLD = PipelineConfig().anomaly_std_threshold
 fleet_day = Window.partitionBy("period_start")
 
 
-@dp.materialized_view(comment="Turbines more than 2 standard deviations from the fleet's daily average.")
+@dp.materialized_view(
+    comment=("Turbines more than 2 standard deviations" 
+             "from the fleet's daily average.")
+)
 def power_anomalies():
     return (
         spark.read.table("power_summary")

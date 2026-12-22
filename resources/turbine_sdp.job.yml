@@ -12,7 +12,7 @@ resources:
         - task_key: load_sample_data
           environment_key: default
           spark_python_task:
-            python_file: ../sdp-turbine-pipeline/src/job/load_sample_data.py
+            python_file: ../sdp-turbine-pipeline/src/jobs/load_sample_data.py
             parameters:
               - --sample-dir
               - ${workspace.file_path}/data
