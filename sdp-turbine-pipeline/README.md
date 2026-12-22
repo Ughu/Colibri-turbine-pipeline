@@ -3,7 +3,7 @@
 Databricks Asset bundle for the turbine colibri challenge
 I chose Declarative Pipelines because its how databricks are pushing to work, it is fairly simple and scalable.
 
-![Pipeline graph: raw_readings → cleaned_readings → power_summary → power_anomalies](sdp-turbine-pipeline/screenshots/pipeline_graph.png)
+![Pipeline graph: raw_readings → cleaned_readings → power_summary → power_anomalies](screenshots/pipeline_graph.png)
 
 ## Deploy and run
 
