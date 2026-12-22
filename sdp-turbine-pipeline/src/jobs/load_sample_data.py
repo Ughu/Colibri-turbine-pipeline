@@ -4,19 +4,21 @@ import argparse
 import shutil
 from pathlib import Path
 
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sample-dir", type=Path, required=True)
     parser.add_argument("--volume-dir", type=Path, required=True)
     args = parser.parse_args()
 
-    for csv in sorted(args.sample_dir.glob("*.csv")):
+    for csv in sorted(args.sample_dir.glob("data_group_*.csv")):
         target = args.volume_dir / csv.name
-        if target:
-            print(f"{taget} already exists, no changes")
+        if target.exists():
+            print(f"{target} already exists, no changes")
             continue
-        shutil.copy(csv, target)
+        shutil.copyfile(csv, target)
         print(f"copied {csv} to {target}")
+        
 
 if __name__ == "__main__":
     main()
