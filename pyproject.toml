@@ -15,8 +15,6 @@ spark = ["pyspark>=3.5", "pyarrow>=11"]
 
 [project.scripts]
 turbine-pipeline = "turbine_pipeline.__main__:main"
-run-spark-pipeline = "turbine_pipeline.databricks_job:main"
-load-sample-data = "turbine_pipeline.databricks_job:load_sample_data"
 
 [build-system]
 requires = ["setuptools>=61"]

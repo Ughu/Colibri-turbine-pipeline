@@ -1,0 +1,29 @@
+resources:
+  schemas:
+    turbine:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: Raw turbine files and the declarative pipeline's tables.
+
+  volumes:
+    raw_data:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.turbine.name}
+      name: raw_data
+      comment: Landing folder for the appended data_group_*.csv files.
+
+  pipelines:
+    turbine_sdp:
+      name: turbine_sdp
+      catalog: ${var.catalog}
+      schema: ${resources.schemas.turbine.name}
+      serverless: true
+      root_path: ../sdp-turbine-pipeline/src
+      libraries:
+        - glob:
+            include: ../sdp-turbine-pipeline/src/transformations/**
+      configuration:
+        raw_path: /Volumes/${var.catalog}/${resources.schemas.turbine.name}/${resources.volumes.name}
+      environment:
+        dependencies:
+          - --editable ${workspace.file_path}
