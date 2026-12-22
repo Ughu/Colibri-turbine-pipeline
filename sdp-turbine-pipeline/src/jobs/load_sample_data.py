@@ -18,7 +18,7 @@ def main() -> None:
             continue
         shutil.copyfile(csv, target)
         print(f"copied {csv} to {target}")
-        
+
 
 if __name__ == "__main__":
     main()

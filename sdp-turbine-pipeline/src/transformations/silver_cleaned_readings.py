@@ -15,12 +15,14 @@ CLEAN_SCHEMA = (
 )
 
 quality_contract = {
-    "has_all_measurements": ("power_output IS NOT NULL AND wind_speed IS NOT NULL "
-                             "AND wind_direction IS NOT NULL"),
+    "has_all_measurements": (
+        "power_output IS NOT NULL AND wind_speed IS NOT NULL AND wind_direction IS NOT NULL"
+    ),
     "valid_power": "power_output >= 0",
     "valid_wind_speed": "wind_speed BETWEEN 0 AND 40",
     "valid_wind_direction": "wind_direction BETWEEN 0 AND 360",
 }
+
 
 def clean_turbine_day(readings: pd.DataFrame) -> pd.DataFrame:
     """Runs once per group: all readings of ONE turbine on ONE day."""
