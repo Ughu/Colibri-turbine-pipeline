@@ -1,3 +1,4 @@
+resources:
   pipelines:
     turbine_sdp:
       name: turbine_sdp
